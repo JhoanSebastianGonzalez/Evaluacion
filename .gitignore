@@ -1,0 +1,27 @@
+# Build and local tooling
+**/node_modules/
+**/dist/
+**/target/
+**/.angular/
+**/coverage/
+verification/test-results/
+verification/playwright-report/
+.verificacion/
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Editor, local assistant configuration, and assessment input
+.idea/
+.vscode/
+.codex/
+AGENTS.md
+enunciado-candidato.md
+*.zip
