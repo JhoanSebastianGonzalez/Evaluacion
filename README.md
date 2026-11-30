@@ -27,13 +27,25 @@ Abre [https://localhost:8443](https://localhost:8443) y elige **Ingresar a la de
 
 ## Verificación
 
-Desde la raíz, con Docker, PowerShell 7 y Node.js 24:
+Desde la raíz, con Docker, PowerShell 7 y Node.js 24 con Corepack:
 
 ```powershell
 pwsh -File ./scripts/Test.ps1
 ```
 
 El comando agrupa las pruebas de backend, frontend y navegador. Levanta contenedores aislados y los retira al terminar; no reutiliza ni altera la sesión del demo. Usa `-NoBrowser` si solo quieres repetir las suites de Java y Angular. Consulta el resultado final y las limitaciones en [DECISIONES.md](DECISIONES.md). Una revisión automática de accesibilidad no certifica WCAG 2.2 AA; las mediciones locales tampoco prueban los umbrales en el equipo objetivo.
+
+### Gestor de paquetes
+
+Angular y la verificación de navegador usan la versión de pnpm fijada en sus respectivos manifiestos. Docker activa Corepack para el frontend; el comando de verificación usa Corepack en el equipo para Playwright. Se instala con el lockfile congelado y sin ejecutar scripts de instalación de dependencias.
+
+Para trabajar solo con Angular desde `frontend/`:
+
+```powershell
+corepack pnpm install --frozen-lockfile --ignore-scripts
+corepack pnpm test
+corepack pnpm run build
+```
 
 ### Escenarios del simulador
 

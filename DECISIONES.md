@@ -170,6 +170,16 @@ Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:57:35
 - **Consecuencias y trade-offs:** la lista necesita manejo específico de flechas, Enter, Escape y anuncios. Tras recargar se recupera el nombre correspondiente al código de la sesión.
 - **Dónde se ve:** funcionalidad cuentas-destino y sus pruebas de componente y navegador.
 
+### D-18 pnpm fijado y sin scripts de instalación
+
+- **Tema:** stack y seguridad.
+- **Contexto:** el frontend y la prueba de navegador deben instalar el mismo árbol de dependencias en el equipo y en Docker, sin ejecutar scripts de dependencias durante la instalación.
+- **Alternativas consideradas:** conservar npm con lockfile mantiene el flujo anterior pero no la herramienta escogida para la entrega; migrar a pnpm con versión fija y lockfiles congelados hace explícito el flujo, a cambio de requerir Corepack.
+- **Decisión:** usar pnpm 11.2.2 en Angular y Playwright, importar los lockfiles anteriores, congelar los lockfiles nuevos y pasar `--ignore-scripts` en las instalaciones automatizadas.
+- **Por qué:** evita cambios de resolución en builds repetidos y la ejecución automática de scripts de dependencias; el gestor no sustituye revisar dependencias ni aplicar parches.
+- **Consecuencias y trade-offs:** una dependencia que necesite un script de instalación requeriría una decisión explícita; el primer build debe obtener la versión fijada y las dependencias.
+- **Dónde se ve:** `frontend/package.json`, `frontend/pnpm-lock.yaml`, `frontend/Dockerfile`, `verification/pnpm-lock.yaml` y `scripts/Test.ps1`.
+
 ## Lo que dejé fuera y por qué
 
 Backend bancario real, base durable, proveedor de identidad real, despliegue en nube, integración del script de analítica y pantalla de detalle. No tienen que estar implementados para las dos pantallas evaluadas. La extensión de detalle está descrita en `GUIA-EXTENSION.md`.

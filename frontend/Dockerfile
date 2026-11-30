@@ -1,14 +1,15 @@
 FROM node:24.19.0-alpine AS source
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 
 FROM source AS test
-CMD ["npm", "test"]
+CMD ["pnpm", "test"]
 
 FROM source AS build
-RUN npm run build
+RUN pnpm run build
 
 FROM nginx:1.28.3-alpine AS runtime
 RUN apk add --no-cache openssl

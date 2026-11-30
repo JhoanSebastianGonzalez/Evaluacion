@@ -9,7 +9,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $root = Split-Path -Parent $PSScriptRoot
 $project = "portal-test-$([Guid]::NewGuid().ToString('N').Substring(0, 10))"
 $envNames = @(
-    'PORTAL_PORT', 'PORTAL_BASE_URL', 'PORTAL_BROWSER_CHANNELS',
+    'CI', 'PORTAL_PORT', 'PORTAL_BASE_URL', 'PORTAL_BROWSER_CHANNELS',
     'PLAYWRIGHT_SKIP_BROWSER_GC', 'SIMULADOR_LATENCIA_MS',
     'SIMULADOR_FECHA_HORA', 'SIMULADOR_CORE_NO_DISPONIBLE'
 )
@@ -37,6 +37,7 @@ function Get-FreeLoopbackPort {
 
 Push-Location $root
 try {
+    $env:CI = 'true'
     $env:PORTAL_PORT = [string](Get-FreeLoopbackPort)
     $env:PORTAL_BASE_URL = "https://localhost:$($env:PORTAL_PORT)"
     $env:SIMULADOR_LATENCIA_MS = '-1'
@@ -53,8 +54,9 @@ try {
         Push-Location (Join-Path $root 'verification')
         try {
             if (!(Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 24 es necesario para las pruebas de navegador.' }
-            $npm = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
-            Invoke-Checked 'Instalación de herramientas de verificación' { & $npm ci --no-audit --no-fund }
+            $corepack = if ($IsWindows) { 'corepack.cmd' } else { 'corepack' }
+            if (!(Get-Command $corepack -ErrorAction SilentlyContinue)) { throw 'Corepack es necesario para ejecutar la versión fijada de pnpm.' }
+            Invoke-Checked 'Instalación de herramientas de verificación' { & $corepack pnpm install --frozen-lockfile --ignore-scripts }
             if (!$env:PORTAL_BROWSER_CHANNELS -and $IsWindows) {
                 $channels = @()
                 if (Test-Path "${env:ProgramFiles}/Google/Chrome/Application/chrome.exe") { $channels += 'chrome' }
@@ -63,12 +65,12 @@ try {
             }
             if (!$SkipBrowserInstall) {
                 if (($env:PORTAL_BROWSER_CHANNELS -split ',') -contains 'chrome') {
-                    Invoke-Checked 'Instalación de Firefox de Playwright' { & $npm exec -- playwright install firefox }
+                    Invoke-Checked 'Instalación de Firefox de Playwright' { & $corepack pnpm exec playwright install firefox }
                 } else {
-                    Invoke-Checked 'Instalación de Chromium y Firefox de Playwright' { & $npm exec -- playwright install chromium firefox }
+                    Invoke-Checked 'Instalación de Chromium y Firefox de Playwright' { & $corepack pnpm exec playwright install chromium firefox }
                 }
             }
-            Invoke-Checked 'Verificación de navegador, accesibilidad y rendimiento' { & $npm test }
+            Invoke-Checked 'Verificación de navegador, accesibilidad y rendimiento' { & $corepack pnpm test }
         } finally {
             Pop-Location
         }

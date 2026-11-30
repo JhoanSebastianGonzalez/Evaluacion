@@ -84,7 +84,8 @@ test('consulta 50.000 movimientos por páginas y búsqueda; mide la vista y audi
   const [secondCall] = await Promise.all([
     page.waitForResponse((response) => movements.test(response.url()) &&
       new URL(response.url()).searchParams.get('pagina') === '2' && response.ok()),
-    page.getByRole('button', { name: 'Siguiente', exact: true }).click(),
+    page.getByRole('navigation', { name: 'Paginación de movimientos', exact: true })
+      .getByRole('button', { name: 'Siguiente', exact: true }).click(),
   ]);
   const second = await secondCall.json();
   expect(second.pagina).toBe(2);
