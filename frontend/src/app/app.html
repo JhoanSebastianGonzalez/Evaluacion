@@ -1,14 +1,65 @@
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header class="topbar">
   <div class="top-inner">
-    <div class="identity">
-      <span class="brand-name">Portal Empresas</span>
-      <span class="brand-sub">Banco Andino de Fomento</span>
+    <div class="brand">
+      <svg
+        class="brand-mark"
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect x="2" y="2" width="28" height="28" rx="7" fill="currentColor" fill-opacity="0.14" />
+        <rect
+          x="2.5"
+          y="2.5"
+          width="27"
+          height="27"
+          rx="6.5"
+          stroke="currentColor"
+          stroke-opacity="0.28"
+        />
+        <path
+          d="M9 21V13.5L16 9.5L23 13.5V21"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M12.5 21V15.5M16 21V14.5M19.5 21V15.5M8 21.5H24"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+      <div class="identity">
+        <span class="brand-name">Portal Empresas</span>
+        <span class="brand-sub">Banco Andino de Fomento</span>
+      </div>
     </div>
     @if (session.state() === 'active') {
       <div class="session-tools">
-        <span>Aguas del Valle S.A. E.S.P.</span>
-        <a href="/ingreso?accion=salir" (click)="signOut($event)">Salir</a>
+        <span class="company-badge">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 21h18" />
+            <path d="M5 21V7l8-4v18" />
+            <path d="M19 21V11l-6-4" />
+          </svg>
+          Aguas del Valle S.A. E.S.P.
+        </span>
+        <a class="signout-link" href="/ingreso?accion=salir" (click)="signOut($event)">Salir</a>
       </div>
     }
   </div>
@@ -40,7 +91,8 @@
   }
 </main>
 <footer class="site-footer">
-  <div class="content-width">
-    Portal Empresas · entorno de demostración, usa solo datos ficticios
+  <div class="content-width footer-inner">
+    <span>Portal Empresas · Banco Andino de Fomento</span>
+    <span>Entorno de demostración · usa solo datos ficticios</span>
   </div>
 </footer>
