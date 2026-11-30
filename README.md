@@ -58,6 +58,14 @@ corepack pnpm run build
 
 Por ejemplo, en PowerShell usa `$env:SIMULADOR_FECHA_HORA = "2026-10-31T23:40:00-05:00"` antes de recrear: `docker compose up -d --force-recreate --wait`.
 
+## Diagramas para revisión
+
+- [Arquitectura interactiva (HTML)](docs/arquitectura.html): recorrido Angular → Nginx → Spring Boot, borrador en el navegador y estado en memoria del simulador.
+- [Grafo de código (HTML)](docs/grafo-codigo.html): selección de recorridos y tabla filtrable de dependencias estáticas de Angular y Java, con enlaces relativos a los archivos.
+- [Vista estática de arquitectura (SVG)](docs/arquitectura.svg): alternativa de lectura rápida.
+
+Para usar las vistas HTML, clona o descarga **todo** el repositorio y abre los archivos desde `docs/` en el navegador. No necesitan Docker, Archify, CodeGraph ni conexión a internet. El grafo muestra dependencias de código, no un modelo de base de datos ni el tráfico HTTP. Ambos artefactos se basan en la revisión `610967f`; los avisos del visor embebido se conservan en [docs/licencias/archify](docs/licencias/archify/NOTICE).
+
 ## Dónde ampliar o diagnosticar
 
 - `frontend/src/app/` separa funcionalidades y sesión transversal. El cliente solo recibe una página de resultados y conserva el token de acceso en memoria.

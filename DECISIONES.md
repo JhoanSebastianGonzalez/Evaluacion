@@ -1,6 +1,6 @@
 # Registro de decisiones — DS-FE-20261119-qg6y
 
-Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:57:35
+Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 15:27:28
 30/11/2026, hora de Bogotá (UTC−05:00).
 
 ## Supuestos
@@ -180,13 +180,23 @@ Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:57:35
 - **Consecuencias y trade-offs:** una dependencia que necesite un script de instalación requeriría una decisión explícita; el primer build debe obtener la versión fijada y las dependencias.
 - **Dónde se ve:** `frontend/package.json`, `frontend/pnpm-lock.yaml`, `frontend/Dockerfile`, `verification/pnpm-lock.yaml` y `scripts/Test.ps1`.
 
+### D-19 Diagramas portátiles separados de la ejecución
+
+- **Tema:** documentación y operación.
+- **Contexto:** el evaluador necesita seguir tanto el flujo de ejecución como las dependencias del código sin instalar herramientas extra.
+- **Alternativas consideradas:** documentar solo con texto reduce archivos, pero cuesta ubicar el recorrido; adjuntar el índice de trabajo de CodeGraph exige la herramienta y añade estado interno; exportar vistas autocontenidas facilita la revisión, pero requiere regenerarlas cuando cambien los límites.
+- **Decisión:** entregar la vista de arquitectura de Archify en HTML y SVG y una proyección filtrable de relaciones estáticas de CodeGraph en HTML.
+- **Por qué:** distingue comunicación entre procesos de las relaciones entre archivos, con enlaces verificables y sin dependencias de ejecución.
+- **Consecuencias y trade-offs:** las vistas representan la revisión indicada; el grafo no prueba llamadas dinámicas ni el comportamiento de red.
+- **Dónde se ve:** `docs/`, `scripts/Export-CodeGraph.mjs` y el README.
+
 ## Lo que dejé fuera y por qué
 
 Backend bancario real, base durable, proveedor de identidad real, despliegue en nube, integración del script de analítica y pantalla de detalle. No tienen que estar implementados para las dos pantallas evaluadas. La extensión de detalle está descrita en `GUIA-EXTENSION.md`.
 
 ## Qué probé y qué faltó
 
-La ejecución integral posterior al ajuste del selector finalizó el 30/11/2026 con código 0. Se ejecutó `pwsh -File ./scripts/Test.ps1 -SkipBrowserInstall` porque los navegadores de prueba ya estaban instalados. El smoke confirmó el contrato HTTP por HTTPS.
+La ejecución integral del 30/11/2026 se hizo desde un clon limpio de la entrega, con pnpm y código de salida 0. Se ejecutó `pwsh -File ./scripts/Test.ps1 -SkipBrowserInstall` porque los navegadores estaban instalados. El smoke confirmó el contrato HTTP por HTTPS. Las vistas de arquitectura y dependencias se abrieron sin red: se verificaron el filtro y los enlaces relativos de los 59 pares del grafo.
 
 | Requisito | Verificación observada |
 |---|---|
@@ -202,11 +212,11 @@ Arranque HTTPS local, configuración de latencia representativa del simulador, n
 
 | Motor probado | Primera fila | Resultado de búsqueda | Heap JavaScript usado |
 |---|---:|---:|---:|
-| Chrome 157.0.8103.81 | 809 ms | 1.356 ms | 5,53 MiB |
-| Edge 158.0.4370.45 | 732 ms | 1.366 ms | 5,54 MiB |
-| Firefox 153.0 (Playwright) | 1.312 ms | 2.136 ms | No disponible en este método |
+| Chrome 157.0.8103.81 | 752 ms | 1.380 ms | 5,52 MiB |
+| Edge 158.0.4370.45 | 803 ms | 1.380 ms | 5,52 MiB |
+| Firefox 153.0 (Playwright) | 1.341 ms | 1.382 ms | No disponible en este método |
 
-No se observaron entradas Long Task en Chrome/Edge en la ventana medida; Firefox no expone esa API. El anexo JSON de cada prueba se genera en `verification/test-results/*/rendimiento-local.json`. El bundle inicial del build Docker fue **299,10 kB sin comprimir** y **85,43 kB de transferencia estimada por Angular**, no un valor medido en red.
+No se observaron entradas Long Task en Chrome/Edge en la ventana medida; Firefox no expone esa API. El anexo JSON de cada prueba se genera en `verification/test-results/*/rendimiento-local.json`. El bundle inicial del build Docker fue **299,10 kB sin comprimir** y **85,44 kB de transferencia estimada por Angular**, no un valor medido en red.
 
 **No se verificaron** los objetivos en el equipo bancario de 4 GB (el host local tenía 31,6 GiB y un Ryzen 7 9700X), la memoria total de la pestaña, el límite de 200 ms en todas las interacciones, las dos últimas versiones de cada navegador ni lectores de pantalla reales. Las pruebas verifican los motores y versiones indicados; la validación del entorno objetivo sigue abierta.
 
