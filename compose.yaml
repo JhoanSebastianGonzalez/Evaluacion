@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      SIMULADOR_LATENCIA_MS: "${SIMULADOR_LATENCIA_MS:--1}"
+      SIMULADOR_FECHA_HORA: "${SIMULADOR_FECHA_HORA:-2026-10-31T18:45:00-05:00}"
+      SIMULADOR_CORE_NO_DISPONIBLE: "${SIMULADOR_CORE_NO_DISPONIBLE:-false}"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  portal:
+    build:
+      context: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORTAL_PORT:-8443}:443"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1/"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  backend-tests:
+    profiles: ["verification"]
+    build:
+      context: ./backend
+      target: test
+
+  frontend-tests:
+    profiles: ["verification"]
+    build:
+      context: ./frontend
+      target: test
