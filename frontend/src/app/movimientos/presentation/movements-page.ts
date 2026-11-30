@@ -15,5 +15,7 @@ export class MovementsPage {
   protected readonly list = inject(MovementList);
   protected readonly accounts = MOVEMENT_ACCOUNTS;
 
-  reload(): void { this.list.reload(); }
+  reload(): void {
+    this.list.reload();
+  }
 }

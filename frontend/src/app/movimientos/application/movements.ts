@@ -44,7 +44,14 @@ export const MOVEMENT_ACCOUNTS = [
 ] as const;
 
 export function initialMovementQuery(): MovementQuery {
-  return { cuenta: '4471', fechaDesde: '2026-10-01', fechaHasta: '2026-10-31', texto: '', pagina: 1, limite: 100 };
+  return {
+    cuenta: '4471',
+    fechaDesde: '2026-10-01',
+    fechaHasta: '2026-10-31',
+    texto: '',
+    pagina: 1,
+    limite: 100,
+  };
 }
 
 function utcDay(value: string): number {
@@ -56,9 +63,12 @@ function utcDay(value: string): number {
 export function movementQueryIssue(query: MovementQuery): string | null {
   const start = utcDay(query.fechaDesde);
   const end = utcDay(query.fechaHasta);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return 'Indica ambas fechas para consultar.';
+  if (!Number.isFinite(start) || !Number.isFinite(end))
+    return 'Indica ambas fechas para consultar.';
   if (end < start) return 'La fecha inicial no puede ser posterior a la fecha final.';
-  if ((end - start) / 86_400_000 + 1 > MAX_RANGE_DAYS) return 'El rango máximo es de 31 días, incluidos los extremos.';
-  if (query.texto.length === 1 || query.texto.length === 2) return 'Escribe al menos 3 caracteres para buscar.';
+  if ((end - start) / 86_400_000 + 1 > MAX_RANGE_DAYS)
+    return 'El rango máximo es de 31 días, incluidos los extremos.';
+  if (query.texto.length === 1 || query.texto.length === 2)
+    return 'Escribe al menos 3 caracteres para buscar.';
   return null;
 }
