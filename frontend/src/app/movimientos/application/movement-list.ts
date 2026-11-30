@@ -31,6 +31,16 @@ export class MovementList {
   private readonly currentState = signal<LoadState>({ kind: 'loading' });
   private readonly lastPage = signal<MovementPage | null>(null);
   readonly filters = this.current.asReadonly();
+  readonly hasCustomFilters = computed(() => {
+    const f = this.current();
+    const d = initialMovementQuery();
+    return (
+      f.cuenta !== d.cuenta ||
+      f.fechaDesde !== d.fechaDesde ||
+      f.fechaHasta !== d.fechaHasta ||
+      f.texto.trim() !== ''
+    );
+  });
   readonly state = this.currentState.asReadonly();
   readonly page = computed(() => {
     const state = this.state();
@@ -73,6 +83,18 @@ export class MovementList {
     this.lastPage.set(null);
     this.current.update((previous) => ({ ...previous, [key]: value, pagina: 1 }));
     this.reload(key === 'texto' ? 300 : 0);
+  }
+
+  setDateRange(fechaDesde: string, fechaHasta: string): void {
+    this.lastPage.set(null);
+    this.current.update((previous) => ({ ...previous, fechaDesde, fechaHasta, pagina: 1 }));
+    this.reload();
+  }
+
+  resetFilters(): void {
+    this.lastPage.set(null);
+    this.current.set(initialMovementQuery());
+    this.reload();
   }
 
   goTo(page: number): void {

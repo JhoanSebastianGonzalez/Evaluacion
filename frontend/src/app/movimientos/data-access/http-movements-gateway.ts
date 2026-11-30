@@ -32,7 +32,6 @@ export class HttpMovementsGateway implements MovementsGateway {
               return throwError(() => error);
             const after = error.headers.get('Retry-After');
             const seconds = after !== null && /^\d+$/.test(after) ? Number(after) : 1;
-            // Do not retry sooner than the server permits or hold a retry indefinitely.
             return seconds <= 10 ? timer(Math.max(1, seconds) * 1000) : throwError(() => error);
           },
         }),

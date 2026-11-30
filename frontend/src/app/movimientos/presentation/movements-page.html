@@ -43,21 +43,58 @@
     </label>
     <label for="movement-search">
       Buscar movimientos
-      <input
-        #movementSearch
-        id="movement-search"
-        type="search"
-        [value]="list.filters().texto"
-        maxlength="160"
-        placeholder="Referencia o descripción"
-        aria-describedby="query-help"
-        (input)="list.change('texto', movementSearch.value)"
-      />
+      <span class="search-field">
+        <svg
+          class="search-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          #movementSearch
+          id="movement-search"
+          type="search"
+          [value]="list.filters().texto"
+          maxlength="160"
+          placeholder="Referencia o descripción"
+          aria-describedby="query-help"
+          (input)="list.change('texto', movementSearch.value)"
+        />
+      </span>
     </label>
   </div>
-  <p class="field-help" id="query-help">
-    Rango máximo de 31 días. Para buscar, escribe al menos 3 caracteres.
-  </p>
+  <div class="filter-footer">
+    <p class="field-help" id="query-help">
+      Rango máximo de 31 días. Para buscar, escribe al menos 3 caracteres.
+    </p>
+    <div class="filter-shortcuts" role="group" aria-label="Atajos de rango de fechas">
+      @for (range of quickRanges; track range.days) {
+        <button
+          type="button"
+          class="chip-button"
+          [class.chip-button--active]="isQuickRange(range.days)"
+          [attr.aria-pressed]="isQuickRange(range.days)"
+          (click)="applyQuickRange(range.days)"
+        >
+          {{ range.label }}
+        </button>
+      }
+      @if (list.hasCustomFilters()) {
+        <button type="button" class="chip-button chip-button--reset" (click)="resetFilters()">
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  </div>
 </section>
 
 @let state = list.state();
@@ -66,10 +103,39 @@
 
 <section class="results" aria-labelledby="resultados-heading">
   <div class="results-header">
-    <h2 id="resultados-heading">Resultados</h2>
-    @if (page && page.totalElementos > 0) {
-      <p class="result-total">{{ page.totalElementos | number }} movimientos</p>
-    }
+    <div class="results-title-group">
+      <h2 id="resultados-heading">Resultados</h2>
+      @if (page && page.totalElementos > 0) {
+        <p class="result-total">{{ page.totalElementos | number }} movimientos</p>
+      }
+    </div>
+    <nav class="pagination" [hidden]="!pager" aria-label="Paginación de movimientos">
+      <button
+        class="button button--secondary"
+        type="button"
+        [attr.aria-disabled]="
+          state.kind !== 'ready' || !pager || pager.current <= 1 ? 'true' : null
+        "
+        [attr.tabindex]="pager?.current === 1 ? -1 : null"
+        (click)="pager && list.goTo(pager.current - 1)"
+      >
+        Anterior
+      </button>
+      <span aria-live="polite"
+        >Página {{ pager?.current ?? 1 | number }} de {{ pager?.total ?? 1 | number }}</span
+      >
+      <button
+        class="button button--secondary"
+        type="button"
+        [attr.aria-disabled]="
+          state.kind !== 'ready' || !pager || pager.current >= pager.total ? 'true' : null
+        "
+        [attr.tabindex]="pager && pager.current >= pager.total ? -1 : null"
+        (click)="pager && list.goTo(pager.current + 1)"
+      >
+        Siguiente
+      </button>
+    </nav>
   </div>
 
   <div
@@ -106,12 +172,23 @@
             </p>
           </div>
         } @else if (state.page.elementos.length === 0) {
-          <div class="notice">
-            <strong>No encontramos movimientos</strong>
-            <p>Prueba con otra cuenta, otro rango de fechas o una búsqueda distinta.</p>
+          <div class="notice empty-notice">
+            <div>
+              <strong>No encontramos movimientos</strong>
+              <p>Prueba con otra cuenta, otro rango de fechas o una búsqueda distinta.</p>
+            </div>
+            @if (list.hasCustomFilters()) {
+              <button
+                type="button"
+                class="button button--secondary"
+                (click)="resetFilters()"
+              >
+                Restablecer filtros
+              </button>
+            }
           </div>
         } @else {
-          <p class="field-help">
+          <p class="cutoff-meta">
             Corte consolidado:
             {{ state.page.corte.hasta | date: 'dd/MM/yyyy HH:mm' : '-0500' }} (hora de Colombia).
           </p>
@@ -121,43 +198,37 @@
   </div>
 
   @if (state.kind === 'error') {
-    <button
-      class="button button--secondary"
-      type="button"
-      data-testid="retry-movements"
-      (click)="reload()"
-    >
-      Reintentar consulta
-    </button>
+    <div class="status-action">
+      <button
+        class="button button--secondary"
+        type="button"
+        data-testid="retry-movements"
+        (click)="reload()"
+      >
+        Reintentar consulta
+      </button>
+    </div>
   }
   @if (state.kind === 'expired') {
-    <a class="button" href="/ingreso">Volver al ingreso</a>
+    <div class="status-action">
+      <a class="button" href="/ingreso">Volver al ingreso</a>
+    </div>
   }
-  <nav class="pagination" [hidden]="!pager" aria-label="Paginación de movimientos">
-    <button
-      class="button button--secondary"
-      type="button"
-      [attr.aria-disabled]="state.kind !== 'ready' || !pager || pager.current <= 1 ? 'true' : null"
-      [attr.tabindex]="pager?.current === 1 ? -1 : null"
-      (click)="pager && list.goTo(pager.current - 1)"
-    >
-      Anterior
-    </button>
-    <span aria-live="polite"
-      >Página {{ pager?.current ?? 1 | number }} de {{ pager?.total ?? 1 | number }}</span
-    >
-    <button
-      class="button button--secondary"
-      type="button"
-      [attr.aria-disabled]="
-        state.kind !== 'ready' || !pager || pager.current >= pager.total ? 'true' : null
-      "
-      [attr.tabindex]="pager && pager.current >= pager.total ? -1 : null"
-      (click)="pager && list.goTo(pager.current + 1)"
-    >
-      Siguiente
-    </button>
-  </nav>
+
+  @if (state.kind === 'loading' && !page?.elementos?.length) {
+    <div class="table-scroll skeleton-table" aria-hidden="true">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="skeleton-row">
+          <span class="skeleton skeleton--date"></span>
+          <span class="skeleton skeleton--badge"></span>
+          <span class="skeleton skeleton--ref"></span>
+          <span class="skeleton skeleton--desc"></span>
+          <span class="skeleton skeleton--amount"></span>
+        </div>
+      }
+    </div>
+  }
+
   @if (page && page.elementos.length) {
     <div
       class="table-scroll"
@@ -181,19 +252,64 @@
         <tbody>
           @for (movement of page.elementos; track movement.id) {
             <tr>
-              <td>
+              <td data-label="Fecha y hora">
                 <time [attr.datetime]="movement.fechaOperacion">{{
                   movement.fechaOperacion | date: 'dd/MM/yyyy HH:mm' : '-0500'
                 }}</time>
               </td>
-              <td>{{ movement.tipo === 'DEBITO' ? 'Débito' : 'Crédito' }}</td>
-              <td class="reference">{{ movement.referencia }}</td>
-              <td>{{ movement.descripcion }}</td>
-              <td class="amount">{{ movement.monto | currency: 'COP' : 'symbol' : '1.2-2' }}</td>
+              <td data-label="Tipo">
+                <span
+                  class="badge"
+                  [class.badge--credit]="movement.tipo === 'CREDITO'"
+                  [class.badge--debit]="movement.tipo === 'DEBITO'"
+                >
+                  {{ movement.tipo === 'DEBITO' ? 'Débito' : 'Crédito' }}
+                </span>
+              </td>
+              <td class="reference" data-label="Referencia">{{ movement.referencia }}</td>
+              <td class="description" data-label="Descripción">{{ movement.descripcion }}</td>
+              <td
+                class="amount"
+                data-label="Monto"
+                [class.amount--credit]="movement.tipo === 'CREDITO'"
+                [class.amount--debit]="movement.tipo === 'DEBITO'"
+              >
+                {{ movement.tipo === 'CREDITO' ? '+' : '−'
+                }}{{ movement.monto | currency: 'COP' : 'symbol' : '1.2-2' }}
+              </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+
+    @if (pager && pager.total > 1) {
+      <nav
+        class="pagination pagination--bottom"
+        aria-label="Paginación inferior de movimientos"
+      >
+        <button
+          class="button button--secondary"
+          type="button"
+          [attr.aria-disabled]="state.kind !== 'ready' || pager.current <= 1 ? 'true' : null"
+          [attr.tabindex]="pager.current === 1 ? -1 : null"
+          (click)="list.goTo(pager.current - 1)"
+        >
+          Anterior
+        </button>
+        <span>Página {{ pager.current | number }} de {{ pager.total | number }}</span>
+        <button
+          class="button button--secondary"
+          type="button"
+          [attr.aria-disabled]="
+            state.kind !== 'ready' || pager.current >= pager.total ? 'true' : null
+          "
+          [attr.tabindex]="pager.current >= pager.total ? -1 : null"
+          (click)="list.goTo(pager.current + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
   }
 </section>
