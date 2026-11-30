@@ -69,7 +69,6 @@ export class SessionService {
   readonly invalidationCount = this.invalidations.asReadonly();
 
   constructor() {
-    // Single-flight in this instance. Web Locks is used separately across same-origin tabs.
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         this.channel = new BroadcastChannel('portal-empresas-session');
@@ -90,7 +89,6 @@ export class SessionService {
     return this.obtain().pipe(map((value) => value.identity));
   }
 
-  /** Replay only once, with the same operation closure (and the same idempotency key for writes). */
   authorize<T>(operation: (token: string) => Observable<T>): Observable<T> {
     return this.obtain().pipe(
       switchMap((active) =>
@@ -162,11 +160,10 @@ export class SessionService {
           }
           const active = {
             token: response.tokenAcceso,
-            // Small margin, independent of wall clock skew with the server.
             expiresAt: Date.now() + Math.max(0, response.expiraEn - 5) * 1000,
             identity: nextIdentity,
           };
-          // Clear before emitting: a synchronous rejection may start another renewal during delivery.
+
           if (this.inFlight === flight) this.inFlight = undefined;
           this.session.set(active);
           this.stateValue.set('active');
@@ -174,7 +171,6 @@ export class SessionService {
           return active;
         }),
         catchError((error: unknown) => {
-          // Transport and 5xx failures are recoverable; preserve the sealed draft.
           if (errorStatus(error) === 401 && generation === this.generation) this.expire();
           return throwError(() => error);
         }),
