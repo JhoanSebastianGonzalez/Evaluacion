@@ -47,6 +47,7 @@ export class EnrollmentPage {
   protected readonly banks = computed(() => filterBanks(this.bankFilter()));
   protected readonly bankOpen = signal(false);
   protected readonly bankIndex = signal(-1);
+  protected readonly showOtp = signal(false);
   protected readonly bankOption = computed(() =>
     this.bankIndex() < 0 ? undefined : this.banks().at(this.bankIndex()),
   );
@@ -147,6 +148,19 @@ export class EnrollmentPage {
     this.closeBanks();
   }
 
+  protected clearBank(input: HTMLInputElement): void {
+    this.form.controls.entidadCodigo.setValue('');
+    this.bankSearch.set('');
+    this.bankFilter.set('');
+    this.bankIndex.set(-1);
+    this.bankOpen.set(true);
+    input.focus();
+  }
+
+  protected toggleOtp(): void {
+    this.showOtp.update((visible) => !visible);
+  }
+
   protected bankKey(event: KeyboardEvent): void {
     if (event.isComposing) return;
     if (event.key === 'Escape' && this.bankOpen()) {
@@ -206,6 +220,7 @@ export class EnrollmentPage {
     if (!this.failure()?.blocked) this.failure.set(null);
     this.receipt.set(null);
     this.demoCode.set(null);
+    this.showOtp.set(false);
     this.restored.set(false);
   }
 
@@ -236,6 +251,7 @@ export class EnrollmentPage {
           this.bankSearch.set('');
           this.closeBanks();
           this.submitted.set(false);
+          this.showOtp.set(false);
           this.restored.set(false);
           this.receipt.set(receipt);
           this.focus('enrollment-result');

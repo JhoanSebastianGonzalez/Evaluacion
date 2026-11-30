@@ -10,8 +10,8 @@
   <p class="notice" role="status">Comprobando la sesión…</p>
 }
 @if (restoreFailure(); as issue) {
-  <div class="panel">
-    <p role="alert">{{ issue }}</p>
+  <div class="panel restore-error">
+    <p class="notice notice--error" role="alert">{{ issue }}</p>
     <button type="button" class="button button--secondary" (click)="restore()">
       Reintentar conexión
     </button>
@@ -19,19 +19,42 @@
 }
 @if (receipt(); as result) {
   <section class="panel success" aria-labelledby="enrollment-result">
-    <h2 id="enrollment-result" tabindex="-1">
-      {{ result.estado === 'INSCRITA' ? 'Cuenta inscrita' : 'Cuenta en validación' }}
-    </h2>
-    <p>
-      Confirmación <strong>{{ result.id }}</strong>.
-    </p>
-    <p>
-      Activa desde el
-      <time [attr.datetime]="result.activaDesde">{{
-        result.activaDesde | date: 'dd/MM/yyyy HH:mm' : '-0500'
-      }}</time>
-      (hora de Colombia).
-    </p>
+    <div class="success-header">
+      <span class="success-icon" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </span>
+      <h2 id="enrollment-result" tabindex="-1">
+        {{ result.estado === 'INSCRITA' ? 'Cuenta inscrita' : 'Cuenta en validación' }}
+      </h2>
+    </div>
+    <dl class="receipt-details">
+      <div class="receipt-row">
+        <dt>Confirmación</dt>
+        <dd>
+          <strong>{{ result.id }}</strong>
+        </dd>
+      </div>
+      <div class="receipt-row">
+        <dt>Activa desde</dt>
+        <dd>
+          <time [attr.datetime]="result.activaDesde">{{
+            result.activaDesde | date: 'dd/MM/yyyy HH:mm' : '-0500'
+          }}</time>
+          (hora de Colombia)
+        </dd>
+      </div>
+    </dl>
     <button class="button button--secondary" type="button" (click)="clearForm()">
       Inscribir otra cuenta
     </button>
@@ -93,6 +116,43 @@
               (blur)="leaveBank()"
               placeholder="Escribe o elige una entidad"
             />
+            @if (bankSearch()) {
+              <button
+                type="button"
+                class="input-action"
+                aria-label="Limpiar entidad financiera"
+                (mousedown)="$event.preventDefault()"
+                (click)="clearBank(bankInput)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            } @else {
+              <svg
+                class="picker-chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            }
             @if (bankOpen()) {
               @if (banks().length > 0) {
                 <ul
@@ -240,19 +300,62 @@
       <div class="form-grid">
         <div class="field">
           <label for="dest-claveDinamica">Clave dinámica</label>
-          <input
-            id="dest-claveDinamica"
-            type="password"
-            inputmode="numeric"
-            autocomplete="off"
-            formControlName="claveDinamica"
-            required
-            maxlength="6"
-            [attr.aria-invalid]="fieldError('claveDinamica') ? 'true' : null"
-            [attr.aria-describedby]="
-              fieldError('claveDinamica') ? 'otp-help error-clave' : 'otp-help'
-            "
-          />
+          <div class="otp-field">
+            <input
+              id="dest-claveDinamica"
+              [type]="showOtp() ? 'text' : 'password'"
+              inputmode="numeric"
+              autocomplete="off"
+              formControlName="claveDinamica"
+              required
+              maxlength="6"
+              [attr.aria-invalid]="fieldError('claveDinamica') ? 'true' : null"
+              [attr.aria-describedby]="
+                fieldError('claveDinamica') ? 'otp-help error-clave' : 'otp-help'
+              "
+            />
+            <button
+              type="button"
+              class="input-action"
+              [attr.aria-pressed]="showOtp()"
+              [attr.aria-label]="showOtp() ? 'Ocultar clave dinámica' : 'Mostrar clave dinámica'"
+              (click)="toggleOtp()"
+            >
+              @if (showOtp()) {
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                  <path d="M14.12 14.12a3 3 0 0 1-4.24-4.24" />
+                </svg>
+              } @else {
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              }
+            </button>
+          </div>
           <p class="field-help" id="otp-help">
             Código de 6 dígitos, válido por un minuto. No se guarda al recargar.
           </p>
@@ -275,7 +378,7 @@
     </fieldset>
 
     @if (failure()?.blocked) {
-      <p>Usa la opción Salir para terminar este turno y volver al ingreso.</p>
+      <p class="blocked-hint">Usa la opción Salir para terminar este turno y volver al ingreso.</p>
     }
     <div class="actions">
       <button class="button" type="submit" [disabled]="saving() || !!failure()?.blocked">
@@ -289,7 +392,7 @@
       >
         Borrar borrador
       </button>
-      <span role="status">{{ saving() ? 'Enviando inscripción…' : '' }}</span>
+      <span class="saving-status" role="status">{{ saving() ? 'Enviando inscripción…' : '' }}</span>
     </div>
   </form>
 }
