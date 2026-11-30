@@ -1,0 +1,275 @@
+<header class="page-intro">
+  <h1>Inscribir cuenta destino</h1>
+  <p>
+    Registra una cuenta de proveedor para pagos futuros. Todos los campos son obligatorios salvo el
+    alias.
+  </p>
+</header>
+
+@if (restoring()) {
+  <p class="notice" role="status">Comprobando la sesión…</p>
+}
+@if (restoreFailure(); as issue) {
+  <div class="panel">
+    <p role="alert">{{ issue }}</p>
+    <button type="button" class="button button--secondary" (click)="restore()">
+      Reintentar conexión
+    </button>
+  </div>
+}
+@if (receipt(); as result) {
+  <section class="panel success" aria-labelledby="enrollment-result">
+    <h2 id="enrollment-result" tabindex="-1">
+      {{ result.estado === 'INSCRITA' ? 'Cuenta inscrita' : 'Cuenta en validación' }}
+    </h2>
+    <p>
+      Confirmación <strong>{{ result.id }}</strong>.
+    </p>
+    <p>
+      Activa desde el
+      <time [attr.datetime]="result.activaDesde">{{
+        result.activaDesde | date: 'dd/MM/yyyy HH:mm' : '-0500'
+      }}</time>
+      (hora de Colombia).
+    </p>
+    <button class="button button--secondary" type="button" (click)="clearForm()">
+      Inscribir otra cuenta
+    </button>
+  </section>
+}
+@if (ready() && !receipt()) {
+  <div role="status" aria-live="polite" class="draft-status">
+    @if (restored()) {
+      <p class="notice">
+        Recuperamos el borrador de esta sesión. La clave dinámica no se guarda: escribe una nueva.
+      </p>
+    }
+    @if (!enrollment.draftAvailable()) {
+      <p class="notice notice--cutoff">
+        No podemos guardar un borrador seguro en este navegador. Puedes completar la inscripción sin
+        recargar.
+      </p>
+    }
+  </div>
+
+  @if (failure(); as issue) {
+    <div class="notice notice--error summary" role="alert" id="enrollment-error" tabindex="-1">
+      {{ issue.message }}
+    </div>
+  }
+  <form
+    autocomplete="off"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    [attr.aria-busy]="saving()"
+  >
+    <fieldset class="panel" [disabled]="saving() || !!failure()?.blocked">
+      <legend>Datos de la cuenta</legend>
+      <div class="form-grid">
+        <div class="field">
+          <label for="bank-search">Buscar entidad</label>
+          <input
+            #bankInput
+            id="bank-search"
+            type="search"
+            [value]="bankSearch()"
+            (input)="searchBank(bankInput.value)"
+            placeholder="Escribe parte del nombre"
+            aria-describedby="bank-help"
+          />
+          <p class="field-help" id="bank-help" role="status">
+            @if (banks().length === 0) {
+              Sin coincidencias. Prueba con otro nombre.
+            } @else {
+              {{ banks().length }}
+              {{ banks().length === 1 ? 'entidad disponible' : 'entidades disponibles' }}.
+            }
+          </p>
+        </div>
+        <div class="field">
+          <label for="dest-entidadCodigo">Entidad financiera</label>
+          <select
+            id="dest-entidadCodigo"
+            formControlName="entidadCodigo"
+            required
+            [attr.aria-invalid]="fieldError('entidadCodigo') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('entidadCodigo') ? 'error-entidad' : null"
+          >
+            <option value="">Elige una entidad</option>
+            @for (bank of banks(); track bank.code) {
+              <option [value]="bank.code">{{ bank.name }}</option>
+            }
+          </select>
+          @if (fieldError('entidadCodigo'); as error) {
+            <p class="field-error" id="error-entidad">{{ error }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="dest-tipoCuenta">Tipo de cuenta</label>
+          <select
+            id="dest-tipoCuenta"
+            formControlName="tipoCuenta"
+            required
+            [attr.aria-invalid]="fieldError('tipoCuenta') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('tipoCuenta') ? 'error-tipo-cuenta' : null"
+          >
+            <option value="">Elige un tipo</option>
+            <option value="AHORROS">Ahorros</option>
+            <option value="CORRIENTE">Corriente</option>
+          </select>
+          @if (fieldError('tipoCuenta'); as error) {
+            <p class="field-error" id="error-tipo-cuenta">{{ error }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="dest-numeroCuenta">Número de cuenta</label>
+          <input
+            id="dest-numeroCuenta"
+            type="text"
+            inputmode="numeric"
+            formControlName="numeroCuenta"
+            required
+            maxlength="17"
+            [attr.aria-invalid]="fieldError('numeroCuenta') ? 'true' : null"
+            [attr.aria-describedby]="
+              fieldError('numeroCuenta') ? 'cue-help error-numero-cuenta' : 'cue-help'
+            "
+          />
+          <p class="field-help" id="cue-help">De 6 a 17 dígitos.</p>
+          @if (fieldError('numeroCuenta'); as error) {
+            <p class="field-error" id="error-numero-cuenta">{{ error }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel" [disabled]="saving() || !!failure()?.blocked">
+      <legend>Datos del titular</legend>
+      <div class="form-grid">
+        <div class="field">
+          <label for="dest-tipoDocumento">Tipo de documento</label>
+          <select
+            id="dest-tipoDocumento"
+            formControlName="tipoDocumento"
+            required
+            [attr.aria-invalid]="fieldError('tipoDocumento') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('tipoDocumento') ? 'error-tipo-doc' : null"
+          >
+            <option value="">Elige un tipo</option>
+            <option value="CC">Cédula de ciudadanía (CC)</option>
+            <option value="CE">Cédula de extranjería (CE)</option>
+            <option value="NIT">NIT</option>
+            <option value="PP">Pasaporte (PP)</option>
+          </select>
+          @if (fieldError('tipoDocumento'); as error) {
+            <p class="field-error" id="error-tipo-doc">{{ error }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="dest-numeroDocumento">Número de documento</label>
+          <input
+            id="dest-numeroDocumento"
+            type="text"
+            maxlength="12"
+            formControlName="numeroDocumento"
+            required
+            [attr.aria-invalid]="fieldError('numeroDocumento') ? 'true' : null"
+            [attr.aria-describedby]="
+              fieldError('numeroDocumento') ? 'doc-help error-numero-doc' : 'doc-help'
+            "
+          />
+          <p class="field-help" id="doc-help">{{ documentHelp() }}</p>
+          @if (fieldError('numeroDocumento'); as error) {
+            <p class="field-error" id="error-numero-doc">{{ error }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="dest-nombreTitular">Nombre del titular</label>
+          <input
+            id="dest-nombreTitular"
+            type="text"
+            maxlength="80"
+            formControlName="nombreTitular"
+            required
+            [attr.aria-invalid]="fieldError('nombreTitular') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('nombreTitular') ? 'error-nombre' : null"
+          />
+          @if (fieldError('nombreTitular'); as error) {
+            <p class="field-error" id="error-nombre">{{ error }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="dest-alias">Alias (opcional)</label>
+          <input
+            id="dest-alias"
+            type="text"
+            formControlName="alias"
+            [attr.aria-invalid]="fieldError('alias') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('alias') ? 'error-alias' : null"
+          />
+          @if (fieldError('alias'); as error) {
+            <p class="field-error" id="error-alias">{{ error }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel" [disabled]="saving() || !!failure()?.blocked">
+      <legend>Confirmación</legend>
+      <div class="form-grid">
+        <div class="field">
+          <label for="dest-claveDinamica">Clave dinámica</label>
+          <input
+            id="dest-claveDinamica"
+            type="password"
+            inputmode="numeric"
+            autocomplete="off"
+            formControlName="claveDinamica"
+            required
+            maxlength="6"
+            [attr.aria-invalid]="fieldError('claveDinamica') ? 'true' : null"
+            [attr.aria-describedby]="
+              fieldError('claveDinamica') ? 'otp-help error-clave' : 'otp-help'
+            "
+          />
+          <p class="field-help" id="otp-help">
+            Código de 6 dígitos, válido por un minuto. No se guarda al recargar.
+          </p>
+          @if (fieldError('claveDinamica'); as error) {
+            <p class="field-error" id="error-clave">{{ error }}</p>
+          }
+        </div>
+        <div class="demo">
+          <p>Usa únicamente datos ficticios en esta demostración.</p>
+          <button type="button" class="button button--secondary" (click)="showDemoCode()">
+            Mostrar clave de prueba
+          </button>
+          <p role="status" class="field-help demo-code">
+            @if (demoCode(); as code) {
+              Clave de prueba: <strong>{{ code }}</strong>. Cambia cada minuto.
+            }
+          </p>
+        </div>
+      </div>
+    </fieldset>
+
+    @if (failure()?.blocked) {
+      <p>Usa la opción Salir para terminar este turno y volver al ingreso.</p>
+    }
+    <div class="actions">
+      <button class="button" type="submit" [disabled]="saving() || !!failure()?.blocked">
+        Inscribir cuenta
+      </button>
+      <button
+        class="button button--secondary"
+        type="button"
+        [disabled]="saving()"
+        (click)="clearForm()"
+      >
+        Borrar borrador
+      </button>
+      <span role="status">{{ saving() ? 'Enviando inscripción…' : '' }}</span>
+    </div>
+  </form>
+}

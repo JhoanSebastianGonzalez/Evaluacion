@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 58rem;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding-block-start: 0.5rem;
+}
+legend {
+  padding-inline: 0.4rem;
+  font-weight: 720;
+  font-size: 1.05rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+.field {
+  min-width: 0;
+}
+.field input,
+.field select {
+  margin-block-start: 0.25rem;
+}
+.field-help {
+  margin-block-start: 0.3rem;
+}
+.draft-status,
+.summary {
+  max-width: 58rem;
+  margin-block-end: 1rem;
+}
+.draft-status:empty {
+  display: none;
+}
+.draft-status p + p {
+  margin-block-start: 0.5rem;
+}
+.demo p {
+  margin-block-start: 0;
+  color: var(--muted);
+}
+.demo-code {
+  margin-block-start: 0.45rem !important;
+}
+.actions {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.success {
+  max-width: 43rem;
+}
+
+@media (max-width: 40rem) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

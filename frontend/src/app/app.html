@@ -16,8 +16,12 @@
 @if (session.state() !== 'expired') {
   <nav class="site-nav" aria-label="Navegación principal">
     <div class="nav-inner">
-      <a routerLink="/movimientos" routerLinkActive="current" ariaCurrentWhenActive="page">Movimientos</a>
-      <a routerLink="/cuentas-destino/nueva" routerLinkActive="current" ariaCurrentWhenActive="page">Inscribir cuenta destino</a>
+      <a routerLink="/movimientos" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Movimientos</a
+      >
+      <a routerLink="/cuentas-destino/nueva" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Inscribir cuenta destino</a
+      >
     </div>
   </nav>
 }
@@ -25,11 +29,18 @@
   @if (session.state() === 'expired') {
     <section class="session-ended panel" aria-labelledby="session-title">
       <h1 id="session-title" tabindex="-1">Ingresa al portal</h1>
-      <p>No hay una sesión activa. Vuelve al ingreso para consultar movimientos o inscribir una cuenta destino.</p>
+      <p>
+        No hay una sesión activa. Vuelve al ingreso para consultar movimientos o inscribir una
+        cuenta destino.
+      </p>
       <a class="button" href="/ingreso">Ingresar a la demostración</a>
     </section>
   } @else {
     <router-outlet />
   }
 </main>
-<footer class="site-footer"><div class="content-width">Portal Empresas · entorno de demostración, usa solo datos ficticios</div></footer>
+<footer class="site-footer">
+  <div class="content-width">
+    Portal Empresas · entorno de demostración, usa solo datos ficticios
+  </div>
+</footer>

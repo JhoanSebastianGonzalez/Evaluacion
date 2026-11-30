@@ -24,6 +24,7 @@
     "@angular/build": "21.2.30",
     "@angular/cli": "21.2.30",
     "@angular/compiler-cli": "21.2.26",
+    "@types/node": "^24.19.4",
     "jsdom": "28.1.0",
     "prettier": "^3.8.1",
     "typescript": "5.9.3",

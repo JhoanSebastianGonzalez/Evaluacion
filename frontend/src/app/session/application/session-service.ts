@@ -1,5 +1,17 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { catchError, defer, finalize, from, lastValueFrom, map, Observable, of, shareReplay, switchMap, throwError } from 'rxjs';
+import {
+  catchError,
+  defer,
+  finalize,
+  from,
+  lastValueFrom,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  throwError,
+} from 'rxjs';
 import { SESSION_GATEWAY, type RenewalResponse, type SessionIdentity } from './session-gateway';
 
 type SessionState = 'unknown' | 'active' | 'expired';
@@ -10,8 +22,12 @@ interface ActiveSession {
 }
 
 export function errorStatus(error: unknown): number | undefined {
-  return typeof error === 'object' && error !== null && 'status' in error
-    && typeof error.status === 'number' ? error.status : undefined;
+  return typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    typeof error.status === 'number'
+    ? error.status
+    : undefined;
 }
 
 function decodeIdentity(token: string): SessionIdentity | null {
@@ -19,10 +35,18 @@ function decodeIdentity(token: string): SessionIdentity | null {
     const segment = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
     if (!segment) return null;
     const value = JSON.parse(atob(segment)) as Partial<SessionIdentity>;
-    if (typeof value.sid !== 'string' || !value.sid || value.sid.length > 128
-        || typeof value.draftKey !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(value.draftKey)) return null;
+    if (
+      typeof value.sid !== 'string' ||
+      !value.sid ||
+      value.sid.length > 128 ||
+      typeof value.draftKey !== 'string' ||
+      !/^[a-zA-Z0-9_-]{43}$/.test(value.draftKey)
+    )
+      return null;
     return { sid: value.sid, draftKey: value.draftKey };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export class ExpiredSessionError {
@@ -52,7 +76,9 @@ export class SessionService {
         this.channel.onmessage = ({ data }: MessageEvent<unknown>) => {
           if (data === 'end') this.expire();
         };
-      } catch { /* The cookie and server still terminate the session. */ }
+      } catch {
+        /* The cookie and server still terminate the session. */
+      }
     }
     this.destroyRef.onDestroy(() => {
       this.channel?.close();
@@ -66,20 +92,28 @@ export class SessionService {
 
   /** Replay only once, with the same operation closure (and the same idempotency key for writes). */
   authorize<T>(operation: (token: string) => Observable<T>): Observable<T> {
-    return this.obtain().pipe(switchMap((active) => operation(active.token).pipe(
-      catchError((error: unknown) => {
-        if (!this.isExpiredAccess(error)) {
-          if (errorStatus(error) === 401) this.expire();
-          return throwError(() => error);
-        }
-        return this.obtain(active.token).pipe(switchMap((next) => operation(next.token).pipe(
-          catchError((retryError: unknown) => {
-            if (errorStatus(retryError) === 401) this.expire();
-            return throwError(() => retryError);
+    return this.obtain().pipe(
+      switchMap((active) =>
+        operation(active.token).pipe(
+          catchError((error: unknown) => {
+            if (!this.isExpiredAccess(error)) {
+              if (errorStatus(error) === 401) this.expire();
+              return throwError(() => error);
+            }
+            return this.obtain(active.token).pipe(
+              switchMap((next) =>
+                operation(next.token).pipe(
+                  catchError((retryError: unknown) => {
+                    if (errorStatus(retryError) === 401) this.expire();
+                    return throwError(() => retryError);
+                  }),
+                ),
+              ),
+            );
           }),
-        )));
-      }),
-    )));
+        ),
+      ),
+    );
   }
 
   onInvalidation(handler: () => void): () => void {
@@ -99,16 +133,23 @@ export class SessionService {
   }
 
   private isExpiredAccess(error: unknown): boolean {
-    if (errorStatus(error) !== 401 || !error || typeof error !== 'object' || !('error' in error)) return false;
+    if (errorStatus(error) !== 401 || !error || typeof error !== 'object' || !('error' in error))
+      return false;
     const body = error.error;
-    return typeof body === 'object' && body !== null && 'codigo' in body && body.codigo === 'TOKEN_EXPIRADO';
+    return (
+      typeof body === 'object' &&
+      body !== null &&
+      'codigo' in body &&
+      body.codigo === 'TOKEN_EXPIRADO'
+    );
   }
 
   private obtain(rejected?: string): Observable<ActiveSession> {
     return defer(() => {
       if (this.stateValue() === 'expired') return throwError(() => new ExpiredSessionError());
       const current = this.session();
-      if (current && current.token !== rejected && current.expiresAt > Date.now()) return of(current);
+      if (current && current.token !== rejected && current.expiresAt > Date.now())
+        return of(current);
       if (this.inFlight) return this.inFlight;
       const generation = this.generation;
       const flight = this.renewExclusively(generation).pipe(
@@ -125,6 +166,8 @@ export class SessionService {
             expiresAt: Date.now() + Math.max(0, response.expiraEn - 5) * 1000,
             identity: nextIdentity,
           };
+          // Clear before emitting: a synchronous rejection may start another renewal during delivery.
+          if (this.inFlight === flight) this.inFlight = undefined;
           this.session.set(active);
           this.stateValue.set('active');
           this.noteActivity();
@@ -135,7 +178,9 @@ export class SessionService {
           if (errorStatus(error) === 401 && generation === this.generation) this.expire();
           return throwError(() => error);
         }),
-        finalize(() => { if (this.inFlight === flight) this.inFlight = undefined; }),
+        finalize(() => {
+          if (this.inFlight === flight) this.inFlight = undefined;
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
       this.inFlight = flight;
@@ -145,10 +190,17 @@ export class SessionService {
 
   private renewExclusively(generation: number): Observable<RenewalResponse> {
     return defer(() => {
-      const renew = () => generation === this.generation
-        ? this.gateway.renew() : throwError(() => new ExpiredSessionError());
+      const renew = () =>
+        generation === this.generation
+          ? this.gateway.renew()
+          : throwError(() => new ExpiredSessionError());
       const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-      return locks ? from((async () => await locks.request('portal-empresas-renew', () => lastValueFrom(renew())))()) : renew();
+      return locks
+        ? from(
+            (async () =>
+              await locks.request('portal-empresas-renew', () => lastValueFrom(renew())))(),
+          )
+        : renew();
     });
   }
 
@@ -162,5 +214,3 @@ export class SessionService {
     for (const handler of this.invalidationHandlers) handler();
   }
 }
-
-

@@ -7,6 +7,8 @@ export class HttpSessionGateway implements SessionGateway {
   private readonly http = inject(HttpClient);
 
   renew() {
-    return this.http.post<RenewalResponse>('/api/v1/sesion/renovacion', null, { withCredentials: true });
+    return this.http.post<RenewalResponse>('/api/v1/sesion/renovacion', null, {
+      withCredentials: true,
+    });
   }
 }
