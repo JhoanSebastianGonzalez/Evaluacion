@@ -31,6 +31,40 @@ legend {
 .field-help {
   margin-block-start: 0.3rem;
 }
+.bank-field {
+  grid-column: 1 / -1;
+}
+.bank-picker {
+  position: relative;
+}
+.bank-options {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  max-block-size: 15rem;
+  overflow-y: auto;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--border, #718a84);
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #152f2c;
+  box-shadow: 0 0.35rem 0.9rem rgb(21 47 44 / 14%);
+}
+.bank-options [role='option'],
+.bank-empty {
+  padding: 0.55rem 0.75rem;
+}
+.bank-options [role='option'] {
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+.bank-options [role='option']:hover,
+.bank-options [aria-selected='true'] {
+  background: #e2efec;
+}
 .draft-status,
 .summary {
   max-width: 58rem;

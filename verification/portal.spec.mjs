@@ -161,14 +161,19 @@ test('inscripción por teclado, restauración de borrador sin OTP y seguridad de
   expect(await page.evaluate(() => document.cookie.split(';').some((part) => part.trim().startsWith('rt=')))).toBe(false);
   await audit(page, 'formulario inicial');
 
-  const bankSearch = page.getByLabel('Buscar entidad', { exact: true });
-  await bankSearch.pressSequentially('Andino');
   const bank = page.getByRole('combobox', { name: 'Entidad financiera', exact: true });
-  await expect(bank.getByRole('option', { name: /Banco Andino de Fomento/ })).toHaveCount(1);
-  await bankSearch.focus();
-  await page.keyboard.press('Tab');
+  await bank.focus();
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(12);
+  await audit(page, 'selector de entidades abierto');
+  await bank.pressSequentially('Andino');
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('option', { name: 'Banco Andino de Fomento' })).toBeVisible();
+  await bank.press('ArrowDown');
+  await expect(bank).toHaveAttribute('aria-activedescendant', 'bank-option-0101');
+  await bank.press('Enter');
+  await expect(bank).toHaveValue('Banco Andino de Fomento');
   await expect(bank).toBeFocused();
-  await bank.selectOption('0101');
+  await expect(bank).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('combobox', { name: 'Tipo de cuenta', exact: true }).selectOption('AHORROS');
   const account = page.getByLabel('Número de cuenta', { exact: true });
   const accountNo = String(Date.now()).slice(-12);
@@ -194,6 +199,7 @@ test('inscripción por teclado, restauración de borrador sin OTP y seguridad de
   ]);
   expect(refresh.ok()).toBe(true);
   await expect(holder).toHaveValue('Titular Sintético');
+  await expect(bank).toHaveValue('Banco Andino de Fomento');
   await expect(account).toHaveValue(accountNo);
   await expect(document).toHaveValue('1020304050');
   await expect(otp).toHaveValue('');

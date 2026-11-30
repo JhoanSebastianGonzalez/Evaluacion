@@ -11,14 +11,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { errorStatus } from '../../session/application/session-service';
+import { FORM_DEFAULT, type DestinationReceipt } from '../application/destination';
 import {
-  FORM_DEFAULT,
+  BANKS,
   documentHint,
   filterBanks,
   validateDestination,
   type DestinationField,
-  type DestinationReceipt,
-} from '../application/destination';
+} from '../domain/destination';
 import { Enrollment, describeFailure, type EnrollmentFailure } from '../application/enrollment';
 
 @Component({
@@ -43,7 +43,17 @@ export class EnrollmentPage {
   protected readonly restored = signal(false);
   protected readonly demoCode = signal<string | null>(null);
   protected readonly bankSearch = signal('');
-  protected readonly banks = computed(() => filterBanks(this.bankSearch()));
+  private readonly bankFilter = signal('');
+  protected readonly banks = computed(() => filterBanks(this.bankFilter()));
+  protected readonly bankOpen = signal(false);
+  protected readonly bankIndex = signal(-1);
+  protected readonly bankOption = computed(() =>
+    this.bankIndex() < 0 ? undefined : this.banks().at(this.bankIndex()),
+  );
+  protected readonly bankActiveId = computed(() => {
+    const option = this.bankOption();
+    return this.bankOpen() && option ? 'bank-option-' + option.code : null;
+  });
   private readonly submitted = signal(false);
   private readonly values = signal(this.form.getRawValue());
   private readonly errors = computed(() => validateDestination(this.values()));
@@ -83,6 +93,9 @@ export class EnrollmentPage {
           if (draft) {
             this.form.patchValue(draft, { emitEvent: false });
             this.values.set(this.form.getRawValue());
+            this.bankSearch.set(
+              BANKS.find((bank) => bank.code === draft.entidadCodigo)?.name ?? '',
+            );
             this.restored.set(true);
           }
           this.ready.set(true);
@@ -99,11 +112,70 @@ export class EnrollmentPage {
       });
   }
 
+  protected openBanks(): void {
+    if (this.bankOpen()) return;
+    const code = this.form.controls.entidadCodigo.value;
+    this.bankFilter.set(code ? '' : this.bankSearch());
+    this.bankIndex.set(-1);
+    this.bankOpen.set(true);
+  }
+
+  protected closeBanks(): void {
+    this.bankOpen.set(false);
+    this.bankIndex.set(-1);
+  }
+
+  protected leaveBank(): void {
+    this.closeBanks();
+    this.form.controls.entidadCodigo.markAsTouched();
+  }
+
   protected searchBank(text: string): void {
     this.bankSearch.set(text);
+    this.bankFilter.set(text);
+    this.bankIndex.set(-1);
+    this.bankOpen.set(true);
     const selected = this.form.controls.entidadCodigo;
-    if (selected.value && !this.banks().some((bank) => bank.code === selected.value))
+    if (selected.value && BANKS.find((bank) => bank.code === selected.value)?.name !== text) {
       selected.setValue('');
+    }
+  }
+
+  protected chooseBank(code: string, name: string): void {
+    this.form.controls.entidadCodigo.setValue(code);
+    this.bankSearch.set(name);
+    this.closeBanks();
+  }
+
+  protected bankKey(event: KeyboardEvent): void {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && this.bankOpen()) {
+      event.preventDefault();
+      this.closeBanks();
+      return;
+    }
+    if (event.key === 'Enter' && this.bankOpen()) {
+      event.preventDefault();
+      const option = this.bankOption() ?? (this.banks().length === 1 ? this.banks()[0] : undefined);
+      if (option) this.chooseBank(option.code, option.name);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    if (!this.bankOpen()) this.openBanks();
+    const count = this.banks().length;
+    if (!count) return;
+    const next =
+      event.key === 'ArrowDown'
+        ? Math.min(this.bankIndex() + 1, count - 1)
+        : this.bankIndex() < 0
+          ? count - 1
+          : Math.max(0, this.bankIndex() - 1);
+    this.bankIndex.set(next);
+    const id = 'bank-option-' + this.banks()[next].code;
+    this.document.defaultView?.requestAnimationFrame(() =>
+      this.document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' }),
+    );
   }
 
   protected fieldError(field: DestinationField): string | undefined {
@@ -129,6 +201,7 @@ export class EnrollmentPage {
     this.form.reset(FORM_DEFAULT, { emitEvent: false });
     this.values.set(FORM_DEFAULT);
     this.bankSearch.set('');
+    this.closeBanks();
     this.submitted.set(false);
     if (!this.failure()?.blocked) this.failure.set(null);
     this.receipt.set(null);
@@ -160,6 +233,8 @@ export class EnrollmentPage {
         next: (receipt) => {
           this.form.reset(FORM_DEFAULT, { emitEvent: false });
           this.values.set(FORM_DEFAULT);
+          this.bankSearch.set('');
+          this.closeBanks();
           this.submitted.set(false);
           this.restored.set(false);
           this.receipt.set(receipt);

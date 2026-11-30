@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { signal } from '@angular/core';
-import { FORM_DEFAULT, toDraftValues, type DestinationValues } from '../application/destination';
+import { FORM_DEFAULT, toDraftValues } from '../application/destination';
+import type { DestinationValues } from '../domain/destination';
 import { Enrollment } from '../application/enrollment';
 import { EnrollmentPage } from './enrollment-page';
 
@@ -42,6 +43,13 @@ describe('Formulario de inscripción', () => {
   ): void {
     for (const name of Object.keys(data) as (keyof DestinationValues)[]) {
       const input = field(fixture, name);
+      if (name === 'entidadCodigo') {
+        input.dispatchEvent(new Event('focus'));
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('#bank-option-' + data[name]).click();
+        fixture.detectChanges();
+        continue;
+      }
       input.value = data[name] ?? '';
       input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'));
     }
@@ -96,19 +104,45 @@ describe('Formulario de inscripción', () => {
     expect(field(fixture, 'numeroCuenta').value).toBe(valid.numeroCuenta);
     expect(field(fixture, 'nombreTitular').value).toBe(valid.nombreTitular);
     expect(field(fixture, 'alias').value).toBe(valid.alias);
+    expect(field(fixture, 'entidadCodigo').value).toBe('Banco Andino de Fomento');
     expect(field(fixture, 'claveDinamica').value).toBe(FORM_DEFAULT.claveDinamica);
     expect(fixture.nativeElement.textContent).toContain('Recuperamos el borrador de esta sesión');
   });
 
-  it('filtra por parte del nombre sin depender de acentos', () => {
+  it('abre las 12 entidades y selecciona por teclado un nombre filtrado sin tildes', () => {
     const fixture = mount();
-    const filter: HTMLInputElement = fixture.nativeElement.querySelector('#bank-search');
-    filter.value = 'pacifico';
-    filter.dispatchEvent(new Event('input'));
+    const bank = field(fixture, 'entidadCodigo') as HTMLInputElement;
+    bank.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
-    const picker = field(fixture, 'entidadCodigo') as HTMLSelectElement;
-    expect([...picker.options].map((option) => option.value)).toEqual(['', '0102']);
-    expect(picker.textContent).toContain('Banco del Pacífico Austral');
+    expect(fixture.nativeElement.querySelectorAll('[role="option"]')).toHaveLength(12);
+    bank.value = 'pacifico';
+    bank.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('[role="option"]')).toHaveLength(1);
+    bank.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    fixture.detectChanges();
+    expect(bank.getAttribute('aria-activedescendant')).toBe('bank-option-0102');
+    bank.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    fixture.detectChanges();
+    expect(bank.value).toBe('Banco del Pacífico Austral');
+    expect(bank.getAttribute('aria-expanded')).toBe('false');
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ entidadCodigo: '0102' }));
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('no acepta nombres fuera del catálogo y permite cerrar las sugerencias con Escape', () => {
+    const fixture = mount();
+    const bank = field(fixture, 'entidadCodigo') as HTMLInputElement;
+    bank.value = 'No existe';
+    bank.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No encontramos entidades');
+    bank.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    fixture.detectChanges();
+    expect(bank.getAttribute('aria-expanded')).toBe('false');
+    send(fixture);
+    expect(bank.getAttribute('aria-invalid')).toBe('true');
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it('impide el doble envío y muestra confirmación', () => {

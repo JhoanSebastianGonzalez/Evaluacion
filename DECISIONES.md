@@ -1,6 +1,6 @@
 # Registro de decisiones — DS-FE-20261119-qg6y
 
-Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:47:19
+Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:57:35
 30/11/2026, hora de Bogotá (UTC−05:00).
 
 ## Supuestos
@@ -29,7 +29,7 @@ Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:47:19
 - **Tema:** arquitectura.
 - **Contexto:** movimientos y cuentas destino cambian por motivos distintos, pero comparten sesión.
 - **Alternativas consideradas:** carpetas globales por tipo simplifican un inicio mínimo, pero dispersan una funcionalidad; módulos autónomos por funcionalidad colocan juntas sus pruebas y límites, a cambio de definir composición.
-- **Decisión:** feature-first; UI, aplicación/modelos y acceso a datos por responsabilidad; sesión transversal con contrato acotado. TS, HTML y SCSS externos.
+- **Decisión:** feature-first; UI, aplicación y acceso a datos por responsabilidad; dominio puro explícito en inscripción para catálogo y validaciones. Sesión transversal con contrato acotado. TS, HTML y SCSS externos.
 - **Por qué:** la vista no necesita conocer transporte, cookie ni almacenamiento.
 - **Consecuencias y trade-offs:** aislar comportamientos sin crear capas vacías ni esconder dependencias.
 - **Dónde se ve:** `frontend/src/app/` y `backend/src/main/java/`.
@@ -109,7 +109,7 @@ Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:47:19
 ### D-11 Controles semánticos y poco JavaScript visual
 - **Tema:** diseño.
 - **Contexto:** teclado, lectores de pantalla y equipos modestos.
-- **Alternativas consideradas:** una biblioteca rica acelera algunos widgets, pero agrega peso y semántica que hay que verificar; controles nativos y mejoras puntuales reducen complejidad, aunque el catálogo usa dos pasos (buscar y elegir).
+- **Alternativas consideradas:** una biblioteca rica acelera algunos widgets, pero agrega peso y semántica que hay que verificar; controles nativos y mejoras puntuales reducen complejidad, aunque el catálogo necesita un control especializado para filtrar y elegir en el mismo lugar.
 - **Decisión:** HTML semántico, mensajes por campo, foco visible, tabla y navegación accesibles, estilo sobrio sin activos de terceros.
 - **Por qué:** no se solicita un diseño de alta fidelidad; sí navegar, entender errores y completar las tareas.
 - **Consecuencias y trade-offs:** una revisión automática no equivale a certificar WCAG 2.2 AA ni reemplaza lectores de pantalla.
@@ -161,20 +161,29 @@ Inicio: 14:20:05 · Fin de la Parte 1: 14:36:46 · Fin: 14:47:19
 - **Dónde se ve:** `MovementLedger`, mapeo de la consulta y vista de movimientos.
 
 
+### D-17 Buscar y seleccionar entidad en un solo campo
+- **Tema:** diseño y accesibilidad.
+- **Contexto:** mostrar solo un recuento en un campo y la lista en otro ocultaba las opciones disponibles y obligaba a descubrir dónde confirmar.
+- **Alternativas consideradas:** campo de búsqueda más select conserva semántica nativa, pero divide la tarea; select único muestra el catálogo, pero su búsqueda nativa no garantiza coincidencias por texto intermedio; un autocompletado editable combina ambos, a cambio de implementar y verificar teclado y foco.
+- **Decisión:** abrir las 12 opciones desde el mismo campo, filtrar por parte del nombre sin tildes y confirmar solo una opción del catálogo.
+- **Por qué:** reduce el cambio de foco y mantiene el código de entidad, no el texto libre, como dato de inscripción.
+- **Consecuencias y trade-offs:** la lista necesita manejo específico de flechas, Enter, Escape y anuncios. Tras recargar se recupera el nombre correspondiente al código de la sesión.
+- **Dónde se ve:** funcionalidad cuentas-destino y sus pruebas de componente y navegador.
+
 ## Lo que dejé fuera y por qué
 
 Backend bancario real, base durable, proveedor de identidad real, despliegue en nube, integración del script de analítica y pantalla de detalle. No tienen que estar implementados para las dos pantallas evaluadas. La extensión de detalle está descrita en `GUIA-EXTENSION.md`.
 
 ## Qué probé y qué faltó
 
-La ejecución integral de `pwsh -File ./scripts/Test.ps1` finalizó el 30/11/2026 a las **14:44:36** (Bogotá), con código 0. Un smoke posterior sobre el arranque del README confirmó el mismo contrato básico por HTTPS.
+La ejecución integral posterior al ajuste del selector finalizó el 30/11/2026 con código 0. Se ejecutó `pwsh -File ./scripts/Test.ps1 -SkipBrowserInstall` porque los navegadores de prueba ya estaban instalados. El smoke confirmó el contrato HTTP por HTTPS.
 
 | Requisito | Verificación observada |
 |---|---|
 | API y sesión | **10/10 Java**: contrato HTTP, cookie/rotación, límite 429, repetición idempotente, generación/corte y vencimiento. Smoke HTTPS: renovación, 50.000, cuenta vacía y 403. |
-| Pantallas y reglas del cliente | **28/28 Angular** en 7 suites: estados y consulta vigente, paginación, Retry-After, validación, renovación compartida, cifrado/recarga sin OTP, aislamiento y manejo de reintentos. |
+| Pantallas y reglas del cliente | **29/29 Angular** en 7 suites: estados y consulta vigente, paginación, Retry-After, catálogo/autocompletado, validación, renovación compartida, cifrado/recarga sin OTP, aislamiento y manejo de reintentos. |
 | Navegadores | **6/6 Playwright**, dos por motor: primera, segunda y última página (última por API), búsqueda del registro más antiguo, vacío, recuperación de borrador cifrado, atributos de cookie y envío por teclado con HTTP 201. |
-| Accesibilidad automática | Axe reportó **0 violaciones** de las reglas WCAG seleccionadas en resultados, vacío, formulario inicial y recibo, en los tres motores. No equivale a conformidad WCAG 2.2 AA. |
+| Accesibilidad automática | Axe reportó **0 violaciones** de las reglas WCAG seleccionadas en resultados, vacío, formulario inicial, selector abierto y recibo, en los tres motores. No equivale a conformidad WCAG 2.2 AA. |
 | Escenarios adicionales | En Chrome se verificó el error HTTP 503 visible y reintento por teclado; cierre a las 23:40 con corte al día anterior y aviso de disponibilidad a las 00:30. |
 
 ### Medición de la vista con 50.000 movimientos
@@ -183,11 +192,11 @@ Arranque HTTPS local, configuración de latencia representativa del simulador, n
 
 | Motor probado | Primera fila | Resultado de búsqueda | Heap JavaScript usado |
 |---|---:|---:|---:|
-| Chrome 157.0.8103.81 | 730 ms | 1.356 ms | 5,53 MiB |
-| Edge 158.0.4370.45 | 713 ms | 1.359 ms | 5,54 MiB |
-| Firefox 153.0 (Playwright) | 1.202 ms | 1.370 ms | No disponible en este método |
+| Chrome 157.0.8103.81 | 809 ms | 1.356 ms | 5,53 MiB |
+| Edge 158.0.4370.45 | 732 ms | 1.366 ms | 5,54 MiB |
+| Firefox 153.0 (Playwright) | 1.312 ms | 2.136 ms | No disponible en este método |
 
-No se observaron entradas Long Task en Chrome/Edge en la ventana medida; Firefox no expone esa API. El anexo JSON de cada prueba se genera en `verification/test-results/*/rendimiento-local.json`. El bundle inicial del build Docker fue **301,19 kB sin comprimir** y **85,93 kB de transferencia estimada por Angular**, no un valor medido en red.
+No se observaron entradas Long Task en Chrome/Edge en la ventana medida; Firefox no expone esa API. El anexo JSON de cada prueba se genera en `verification/test-results/*/rendimiento-local.json`. El bundle inicial del build Docker fue **299,10 kB sin comprimir** y **85,43 kB de transferencia estimada por Angular**, no un valor medido en red.
 
 **No se verificaron** los objetivos en el equipo bancario de 4 GB (el host local tenía 31,6 GiB y un Ryzen 7 9700X), la memoria total de la pestaña, el límite de 200 ms en todas las interacciones, las dos últimas versiones de cada navegador ni lectores de pantalla reales. Las pruebas verifican los motores y versiones indicados; la validación del entorno objetivo sigue abierta.
 

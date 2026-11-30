@@ -67,40 +67,60 @@
     <fieldset class="panel" [disabled]="saving() || !!failure()?.blocked">
       <legend>Datos de la cuenta</legend>
       <div class="form-grid">
-        <div class="field">
-          <label for="bank-search">Buscar entidad</label>
-          <input
-            #bankInput
-            id="bank-search"
-            type="search"
-            [value]="bankSearch()"
-            (input)="searchBank(bankInput.value)"
-            placeholder="Escribe parte del nombre"
-            aria-describedby="bank-help"
-          />
-          <p class="field-help" id="bank-help" role="status">
-            @if (banks().length === 0) {
-              Sin coincidencias. Prueba con otro nombre.
-            } @else {
-              {{ banks().length }}
-              {{ banks().length === 1 ? 'entidad disponible' : 'entidades disponibles' }}.
-            }
-          </p>
-        </div>
-        <div class="field">
+        <div class="field bank-field">
           <label for="dest-entidadCodigo">Entidad financiera</label>
-          <select
-            id="dest-entidadCodigo"
-            formControlName="entidadCodigo"
-            required
-            [attr.aria-invalid]="fieldError('entidadCodigo') ? 'true' : null"
-            [attr.aria-describedby]="fieldError('entidadCodigo') ? 'error-entidad' : null"
-          >
-            <option value="">Elige una entidad</option>
-            @for (bank of banks(); track bank.code) {
-              <option [value]="bank.code">{{ bank.name }}</option>
+          <div class="bank-picker">
+            <input
+              #bankInput
+              id="dest-entidadCodigo"
+              type="text"
+              role="combobox"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-required="true"
+              [value]="bankSearch()"
+              [attr.aria-expanded]="bankOpen() && banks().length > 0"
+              [attr.aria-controls]="bankOpen() && banks().length > 0 ? 'bank-options' : null"
+              [attr.aria-activedescendant]="bankActiveId()"
+              [attr.aria-invalid]="fieldError('entidadCodigo') ? 'true' : null"
+              [attr.aria-describedby]="
+                fieldError('entidadCodigo') ? 'bank-help error-entidad' : 'bank-help'
+              "
+              (focus)="openBanks()"
+              (click)="openBanks()"
+              (input)="searchBank(bankInput.value)"
+              (keydown)="bankKey($event)"
+              (blur)="leaveBank()"
+              placeholder="Escribe o elige una entidad"
+            />
+            @if (bankOpen()) {
+              @if (banks().length > 0) {
+                <ul
+                  id="bank-options"
+                  class="bank-options"
+                  role="listbox"
+                  aria-label="Entidades financieras"
+                >
+                  @for (bank of banks(); track bank.code; let i = $index) {
+                    <li
+                      [id]="'bank-option-' + bank.code"
+                      role="option"
+                      [attr.aria-selected]="bankIndex() === i"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="chooseBank(bank.code, bank.name)"
+                    >
+                      {{ bank.name }}
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="bank-options bank-empty" role="status">
+                  No encontramos entidades con ese nombre.
+                </p>
+              }
             }
-          </select>
+          </div>
+          <p class="field-help" id="bank-help">Busca por nombre o elige una opción del catálogo.</p>
           @if (fieldError('entidadCodigo'); as error) {
             <p class="field-error" id="error-entidad">{{ error }}</p>
           }

@@ -15,7 +15,7 @@ Abre [https://localhost:8443](https://localhost:8443) y elige **Ingresar a la de
 ## Recorrido de demostración
 
 1. Abre **Movimientos**, con el rango inicial de octubre de 2026. La cuenta terminada en **4471** permite navegar y buscar entre 50.000 movimientos. La **9003** muestra el estado vacío. Busca por texto de al menos tres caracteres, por ejemplo `COM-0050000`.
-2. Abre **Inscribir cuenta destino**. Usa solo ejemplos sintéticos. Selecciona una entidad filtrando por su nombre. Antes de enviar, recarga: el borrador de la misma sesión se recupera, excepto la clave dinámica.
+2. Abre **Inscribir cuenta destino**. Usa solo ejemplos sintéticos. Abre «Entidad financiera» para ver el catálogo o escribe parte del nombre; selecciona directamente una sugerencia. Antes de enviar, recarga: el borrador de la misma sesión se recupera, excepto la clave dinámica.
 3. Para simular la clave vigente, calcula el minuto UTC desde Unix epoch, aplica módulo 1.000.000 y rellena a seis cifras. En una terminal con Node:
 
    ```powershell

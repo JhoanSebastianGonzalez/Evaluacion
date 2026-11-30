@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { SessionService } from '../../session/application/session-service';
+import type { DestinationValues } from '../domain/destination';
 import {
   DESTINATION_VAULT,
   ENROLLMENT_GATEWAY,
   FORM_DEFAULT,
   type DestinationDraft,
-  type DestinationValues,
 } from './destination';
 import { Enrollment } from './enrollment';
 

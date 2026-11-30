@@ -2,16 +2,14 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { catchError, from, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import type { SessionIdentity } from '../../session/application/session-gateway';
 import { SessionService, errorStatus } from '../../session/application/session-service';
+import type { DestinationErrors, DestinationField, DestinationValues } from '../domain/destination';
 import {
   DESTINATION_VAULT,
   ENROLLMENT_GATEWAY,
   FORM_DEFAULT,
   toDestinationRequest,
   toDraftValues,
-  type DestinationErrors,
-  type DestinationField,
   type DestinationReceipt,
-  type DestinationValues,
   type DraftValues,
 } from './destination';
 

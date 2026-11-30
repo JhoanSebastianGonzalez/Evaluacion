@@ -1,12 +1,8 @@
-import {
-  FORM_DEFAULT,
-  validateDestination,
-  type DestinationValues,
-} from '../application/destination';
+import { validateDestination, type DestinationValues } from './destination';
 
 describe('Reglas de inscripción', () => {
   const valid: DestinationValues = {
-    ...FORM_DEFAULT,
+    alias: '',
     entidadCodigo: '0101',
     tipoCuenta: 'AHORROS',
     tipoDocumento: 'CC',
