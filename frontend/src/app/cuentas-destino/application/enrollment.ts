@@ -135,7 +135,7 @@ export class Enrollment {
     const fields = toDraftValues(values);
     this.intention ??= crypto.randomUUID();
     const key = this.intention;
-    // Save the recoverable intention before making the write.
+
     return from(this.save(fields)).pipe(
       switchMap(() => this.gateway.enroll(toDestinationRequest(values), key)),
       tap(() => {

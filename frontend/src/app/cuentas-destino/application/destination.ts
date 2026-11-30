@@ -123,7 +123,6 @@ export function validateDestination(values: DestinationValues): DestinationError
 }
 
 export function toDraftValues(values: DestinationValues): DraftValues {
-  // The explicit allowlist has no path for the one-time code.
   return Object.fromEntries(
     DRAFT_FIELDS.map((field) => [field, values[field]]),
   ) as unknown as DraftValues;
